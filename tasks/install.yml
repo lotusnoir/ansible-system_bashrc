@@ -37,7 +37,7 @@
     src: bashrc.j2
     dest: "{{ __bashrc_user_home }}/.bashrc"
     owner: "{{ item.item }}"
-    group: "{{ item.item }}"
+    group: "{{ item.ansible_facts.getent_passwd[item.item][2] }}"
     mode: "0640"
   loop: "{{ __bashrc_getent_users.results }}"
   loop_control:
@@ -56,22 +56,24 @@
   when: item.ansible_facts.getent_passwd[item.item] is not none
   tags: [bashrc]
 
-- name: Remove any pre-existing umask directives (except the correct one)
-  ansible.builtin.lineinfile:
-    path: "{{ bashrc_system_file }}"
-    regexp: '^\s*umask\s+(?!{{ bashrc_umask }}\s*$)\d+\s*$'
-    state: absent
-
-- name: Fix conditional umask line in bashrc (non-login shell default)
+# A previous version of this role left an empty "if" on EL8: bash refuses such a file
+- name: Repair the empty umask condition
   ansible.builtin.replace:
     path: "{{ bashrc_system_file }}"
-    regexp: '^(\s*\[ `umask` -eq 0 \] && umask )[0-9]+\s*$'
+    regexp: '^([ \t]*)(if .*; then)\n[ \t]*else\n[ \t]*fi[ \t]*$'
+    replace: '\1\2\n\1   umask {{ bashrc_umask }}\n\1else\n\1   umask {{ bashrc_umask }}\n\1fi'
+
+- name: Set the value of the umask lines which already exist
+  ansible.builtin.replace:
+    path: "{{ bashrc_system_file }}"
+    regexp: '^([ \t]*(?:\[ `umask` -eq 0 \] && )?umask )[ \t]*[0-7]+[ \t]*$'
     replace: '\g<1>{{ bashrc_umask }}'
 
+# Not indented: a line inside an "if" must stay where it is
 - name: Set the required umask value (standalone line)
   ansible.builtin.lineinfile:
     path: "{{ bashrc_system_file }}"
-    regexp: '^\s*umask\s+[0-9]+\s*$'
+    regexp: '^umask\s+[0-7]+\s*$'
     line: "umask {{ bashrc_umask }}"
     insertafter: EOF
     state: present

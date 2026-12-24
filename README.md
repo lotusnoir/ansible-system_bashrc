@@ -13,7 +13,7 @@
 
 ## Description
 
-Configures `.bashrc` for the skeleton directory (new user creation template) and/or for a specific list of existing users. Ships a default bash configuration (colored prompt, history tuning, common aliases, extract/repeat helper functions) that can be fully overridden per user or replaced entirely with custom content. Each configured user is resolved via `getent` (local passwd or LDAP/NSS), so home directories for LDAP-backed accounts are detected automatically. With default variables, this role changes nothing on the system.
+Configures `.bashrc` for the skeleton directory (new user creation template) and/or for a specific list of existing users, and sets the umask of the system-wide bashrc. Ships a default bash configuration (colored prompt, history tuning, common aliases, extract/repeat helper functions) that can be fully overridden per user or replaced entirely with custom content. Each configured user is resolved via `getent` (local passwd or LDAP/NSS), so home directories for LDAP-backed accounts are detected automatically. With default variables, this role only sets the umask (`077`).
 
 Supports Ubuntu (focal, jammy, noble, resolute), Debian (buster, bullseye, bookworm, trixie), Rocky/OracleLinux/RedHat (8, 9, 10). Two independent targets: `/etc/skel/.bashrc` (template applied to future new users) and a list of specific existing users' `~/.bashrc`. Both use the same `bashrc.j2` template, which falls back to a built-in default configuration (prompt, history, aliases, helper functions) unless overridden.
 
@@ -65,7 +65,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 >
 > The user's home directory is resolved with the following priority: 1) hardcoded `/root` for the `root` user, 2) explicit override in `bashrc_users_home`, 3) the real home directory returned by `getent` (works correctly for LDAP accounts with non-standard home paths), 4) `bashrc_users_default_home + '/' + user` as a last-resort fallback.
 >
-> `.bashrc` files for `bashrc_users_configure` entries are created with `owner`/`group` set to the target user (ensures the user can read/edit their own file without elevated privileges).
+> `.bashrc` files for `bashrc_users_configure` entries are created with the target user as owner and its primary group (ensures the user can read/edit their own file without elevated privileges).
 >
 > `root`'s home directory is hardcoded to `/root` regardless of `bashrc_users_home`/`bashrc_users_default_home` or `getent` — cannot be overridden for a non-standard root home path.
 >

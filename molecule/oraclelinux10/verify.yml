@@ -19,3 +19,9 @@
     - name: Check nothing is created for a missing user
       ansible.builtin.command: 'test ! -e /home/testmissing'
       changed_when: false
+
+    - name: Check the system bashrc is valid and sets the umask
+      ansible.builtin.shell: |
+        f=/etc/bash.bashrc; [ -e "$f" ] || f=/etc/bashrc
+        bash -n "$f" && [ "$(bash -c "PS1=x; . $f >/dev/null 2>&1; umask")" = 0077 ]
+      changed_when: false
